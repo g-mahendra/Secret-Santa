@@ -1,0 +1,446 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Team Draw Pool — Nordic Festive</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'coral-red': '#EF4444',
+        'pine-green': '#10B981',
+        'butter-yellow': '#FDE68A',
+        'warm-off-white': '#FFFBF2',
+        'crisp-white': '#FFFFFF',
+        'soft-border': '#E5DEC9',
+        'deep-charcoal': '#1F2937',
+        'muted-slate': '#6B7280',
+        'festive-sky': '#BAE6FD',
+        'on-festive-sky': '#0C4A6E',
+        'festive-plum': '#E9D5FF',
+        'on-festive-plum': '#3B0764',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'light-primary': '#D92D20',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFD6D0',
+        'light-on-primary-container': '#4A0904',
+        'light-secondary': '#047857',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#A7F3D0',
+        'light-on-secondary-container': '#022C22',
+        'light-tertiary': '#92400E',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FDE68A',
+        'light-on-tertiary-container': '#451A03',
+        'light-surface': '#FFFBF2',
+        'light-on-surface': '#1F2937',
+        'light-surface-container': '#FFFFFF',
+        'light-on-surface-variant': '#6B7280',
+        'light-outline': '#E5DEC9',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-flip': '420ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-flip': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-flip': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Navigation Bar (Shared App Shell) -->
+    <header class="sticky top-0 z-20 w-full bg-light-surface-container border-b border-light-outline">
+      <div class="max-w-6xl mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
+        <!-- Brand Logo -->
+        <a href="#my-gift" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-md">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-light-tertiary-container border border-light-outline">
+            <svg width="22" height="22" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect x="6" y="15" width="26" height="17" rx="4" fill="#FFFFFF" stroke="#1F2937" stroke-width="2.2"></rect>
+              <rect x="4" y="10" width="30" height="6" rx="2.5" fill="#FEF3C7" stroke="#1F2937" stroke-width="2.2"></rect>
+              <path d="M19 10C19 10 14.5 5 11.5 6.8C9.2 8.2 11.5 10 15 10H19Z" fill="#EF4444" stroke="#1F2937" stroke-width="2" stroke-linejoin="round"></path>
+              <path d="M19 10C19 10 23.5 5 26.5 6.8C28.8 8.2 26.5 10 23 10H19Z" fill="#EF4444" stroke="#1F2937" stroke-width="2" stroke-linejoin="round"></path>
+              <circle cx="14.5" cy="22" r="1.5" fill="#1F2937"></circle>
+              <path d="M21.5 22C22.2 21 23.8 21 24.5 22" stroke="#1F2937" stroke-width="2" stroke-linecap="round"></path>
+              <path d="M16.5 26C17.8 27.3 20.2 27.3 21.5 26" stroke="#1F2937" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Secret Santa</span>
+        </a>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Main navigation" class="flex items-center gap-gutter-sm">
+          <a href="#my-gift" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded-md text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">redeem</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">My Gift</span>
+          </a>
+          <a href="#draw-pool" aria-current="page" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded-md bg-light-primary text-light-on-primary shadow-sm transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">ac_unit</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Draw Pool</span>
+          </a>
+        </nav>
+
+        <!-- User Avatar & Logout -->
+        <div class="flex items-center gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-full bg-light-surface border border-light-outline">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">AK</span>
+            </span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface pr-gutter-xs">Astrid K.</span>
+          </div>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Log out" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container border border-light-outline text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-page-margin py-section flex flex-col gap-gutter-xl">
+
+      <!-- Header Section -->
+      <section class="flex flex-wrap items-end justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">
+              Pick your Secret Santa match
+            </h1>
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+              <span class="w-2 h-2 rounded-full bg-pine-green" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">12 of 18 names remaining</span>
+            </span>
+          </div>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-prose">
+            Click any available teammate card to draw their name, or let fate decide with a random pick.
+          </p>
+        </div>
+
+        <button id="draw-random-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-xl py-3.5 rounded-md shadow-sm hover:opacity-95 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface transition-transform duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">casino</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Draw a Random Name</span>
+        </button>
+      </section>
+
+      <!-- 4-Column Responsive Grid of Team Member Name Cards -->
+      <section aria-label="Team draw pool">
+        <div id="pool-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+
+          <!-- Available 1 -->
+          <button type="button" data-available="true" data-member-name="Freja Lindqvist" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full text-left bg-light-secondary-container border border-light-outline rounded-xl p-gutter-lg shadow-[0_4px_16px_-2px_rgba(31,41,55,0.05)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(31,41,55,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-all duration-state-change ease-state-change flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">FL</span>
+              </span>
+              <span class="w-2.5 h-2.5 rounded-full bg-pine-green" aria-label="Available"></span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Freja Lindqvist</span>
+          </button>
+
+          <!-- Taken 1 -->
+          <div aria-disabled="true" data-component-id="card-taken" data-component-type="card" data-component-variant="filled" class="h-full bg-light-surface border border-light-outline rounded-xl p-gutter-lg opacity-75 flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">MO</span>
+              </span>
+              <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-light-surface-container border border-light-outline">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Taken</span>
+              </span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface line-through">Marcus Olsen</span>
+          </div>
+
+          <!-- Available 2 -->
+          <button type="button" data-available="true" data-member-name="Soren Halvorsen" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full text-left bg-light-tertiary-container border border-light-outline rounded-xl p-gutter-lg shadow-[0_4px_16px_-2px_rgba(31,41,55,0.05)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(31,41,55,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-all duration-state-change ease-state-change flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">SH</span>
+              </span>
+              <span class="w-2.5 h-2.5 rounded-full bg-pine-green" aria-label="Available"></span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Soren Halvorsen</span>
+          </button>
+
+          <!-- Available 3 -->
+          <button type="button" data-available="true" data-member-name="Mina Takahashi" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full text-left bg-light-primary-container border border-light-outline rounded-xl p-gutter-lg shadow-[0_4px_16px_-2px_rgba(31,41,55,0.05)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(31,41,55,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-all duration-state-change ease-state-change flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">MT</span>
+              </span>
+              <span class="w-2.5 h-2.5 rounded-full bg-pine-green" aria-label="Available"></span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Mina Takahashi</span>
+          </button>
+
+          <!-- Taken 2 -->
+          <div aria-disabled="true" data-component-id="card-taken" data-component-type="card" data-component-variant="filled" class="h-full bg-light-surface border border-light-outline rounded-xl p-gutter-lg opacity-75 flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">DC</span>
+              </span>
+              <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-light-surface-container border border-light-outline">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Taken</span>
+              </span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface line-through">Devon Carter</span>
+          </div>
+
+          <!-- Available 4 -->
+          <button type="button" data-available="true" data-member-name="Elena Rostova" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full text-left bg-light-secondary-container border border-light-outline rounded-xl p-gutter-lg shadow-[0_4px_16px_-2px_rgba(31,41,55,0.05)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(31,41,55,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-all duration-state-change ease-state-change flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">ER</span>
+              </span>
+              <span class="w-2.5 h-2.5 rounded-full bg-pine-green" aria-label="Available"></span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Elena Rostova</span>
+          </button>
+
+          <!-- Available 5 -->
+          <button type="button" data-available="true" data-member-name="Jonas Berg" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full text-left bg-light-tertiary-container border border-light-outline rounded-xl p-gutter-lg shadow-[0_4px_16px_-2px_rgba(31,41,55,0.05)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(31,41,55,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-all duration-state-change ease-state-change flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">JB</span>
+              </span>
+              <span class="w-2.5 h-2.5 rounded-full bg-pine-green" aria-label="Available"></span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Jonas Berg</span>
+          </button>
+
+          <!-- Taken 3 -->
+          <div aria-disabled="true" data-component-id="card-taken" data-component-type="card" data-component-variant="filled" class="h-full bg-light-surface border border-light-outline rounded-xl p-gutter-lg opacity-75 flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">NP</span>
+              </span>
+              <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-light-surface-container border border-light-outline">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Taken</span>
+              </span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface line-through">Nadia Patel</span>
+          </div>
+
+          <!-- Available 6 -->
+          <button type="button" data-available="true" data-member-name="Lucas Meyer" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full text-left bg-light-primary-container border border-light-outline rounded-xl p-gutter-lg shadow-[0_4px_16px_-2px_rgba(31,41,55,0.05)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(31,41,55,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-all duration-state-change ease-state-change flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">LM</span>
+              </span>
+              <span class="w-2.5 h-2.5 rounded-full bg-pine-green" aria-label="Available"></span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Lucas Meyer</span>
+          </button>
+
+          <!-- Available 7 -->
+          <button type="button" data-available="true" data-member-name="Clara Nyman" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full text-left bg-light-secondary-container border border-light-outline rounded-xl p-gutter-lg shadow-[0_4px_16px_-2px_rgba(31,41,55,0.05)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(31,41,55,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-all duration-state-change ease-state-change flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">CN</span>
+              </span>
+              <span class="w-2.5 h-2.5 rounded-full bg-pine-green" aria-label="Available"></span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Clara Nyman</span>
+          </button>
+
+          <!-- Taken 4 -->
+          <div aria-disabled="true" data-component-id="card-taken" data-component-type="card" data-component-variant="filled" class="h-full bg-light-surface border border-light-outline rounded-xl p-gutter-lg opacity-75 flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">TB</span>
+              </span>
+              <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-light-surface-container border border-light-outline">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Taken</span>
+              </span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface line-through">Theo Brooks</span>
+          </div>
+
+          <!-- Available 8 -->
+          <button type="button" data-available="true" data-member-name="Hana Novak" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full text-left bg-light-tertiary-container border border-light-outline rounded-xl p-gutter-lg shadow-[0_4px_16px_-2px_rgba(31,41,55,0.05)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(31,41,55,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-all duration-state-change ease-state-change flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">HN</span>
+              </span>
+              <span class="w-2.5 h-2.5 rounded-full bg-pine-green" aria-label="Available"></span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Hana Novak</span>
+          </button>
+
+          <!-- Available 9 -->
+          <button type="button" data-available="true" data-member-name="Mateo Silva" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full text-left bg-light-secondary-container border border-light-outline rounded-xl p-gutter-lg shadow-[0_4px_16px_-2px_rgba(31,41,55,0.05)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(31,41,55,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-all duration-state-change ease-state-change flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">MS</span>
+              </span>
+              <span class="w-2.5 h-2.5 rounded-full bg-pine-green" aria-label="Available"></span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Mateo Silva</span>
+          </button>
+
+          <!-- Taken 5 -->
+          <div aria-disabled="true" data-component-id="card-taken" data-component-type="card" data-component-variant="filled" class="h-full bg-light-surface border border-light-outline rounded-xl p-gutter-lg opacity-75 flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">IL</span>
+              </span>
+              <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-light-surface-container border border-light-outline">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Taken</span>
+              </span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface line-through">Iris Lind</span>
+          </div>
+
+          <!-- Available 10 -->
+          <button type="button" data-available="true" data-member-name="Owen Gallagher" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full text-left bg-light-tertiary-container border border-light-outline rounded-xl p-gutter-lg shadow-[0_4px_16px_-2px_rgba(31,41,55,0.05)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(31,41,55,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-all duration-state-change ease-state-change flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">OG</span>
+              </span>
+              <span class="w-2.5 h-2.5 rounded-full bg-pine-green" aria-label="Available"></span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Owen Gallagher</span>
+          </button>
+
+          <!-- Available 11 -->
+          <button type="button" data-available="true" data-member-name="Yuna Park" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full text-left bg-light-primary-container border border-light-outline rounded-xl p-gutter-lg shadow-[0_4px_16px_-2px_rgba(31,41,55,0.05)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(31,41,55,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-all duration-state-change ease-state-change flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">YP</span>
+              </span>
+              <span class="w-2.5 h-2.5 rounded-full bg-pine-green" aria-label="Available"></span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Yuna Park</span>
+          </button>
+
+          <!-- Taken 6 -->
+          <div aria-disabled="true" data-component-id="card-taken" data-component-type="card" data-component-variant="filled" class="h-full bg-light-surface border border-light-outline rounded-xl p-gutter-lg opacity-75 flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">EK</span>
+              </span>
+              <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-light-surface-container border border-light-outline">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Taken</span>
+              </span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface line-through">Emil Korhonen</span>
+          </div>
+
+          <!-- Available 12 -->
+          <button type="button" data-available="true" data-member-name="Zoe Vance" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full text-left bg-light-primary-container border border-light-outline rounded-xl p-gutter-lg shadow-[0_4px_16px_-2px_rgba(31,41,55,0.05)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-4px_rgba(31,41,55,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-all duration-state-change ease-state-change flex flex-col justify-between gap-gutter-md">
+            <div class="w-full flex items-center justify-between">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface border border-light-outline text-light-on-surface">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">ZV</span>
+              </span>
+              <span class="w-2.5 h-2.5 rounded-full bg-pine-green" aria-label="Available"></span>
+            </div>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Zoe Vance</span>
+          </button>
+
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const availableCards = Array.from(document.querySelectorAll('[data-available="true"]'));
+      const drawRandomBtn = document.getElementById('draw-random-btn');
+
+      function highlightPick(card) {
+        availableCards.forEach(function (c) {
+          c.classList.remove('ring-2', 'ring-light-primary');
+        });
+        card.classList.add('ring-2', 'ring-light-primary');
+      }
+
+      availableCards.forEach(function (card) {
+        card.addEventListener('click', function () {
+          highlightPick(card);
+        });
+      });
+
+      drawRandomBtn.addEventListener('click', function () {
+        const pick = availableCards[Math.floor(Math.random() * availableCards.length)];
+        if (pick) {
+          highlightPick(pick);
+          pick.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

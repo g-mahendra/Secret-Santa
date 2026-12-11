@@ -1,0 +1,309 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Name Reveal &amp; Cryptic Clue Card — Nordic Festive</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'coral-red': '#EF4444',
+        'pine-green': '#10B981',
+        'butter-yellow': '#FDE68A',
+        'warm-off-white': '#FFFBF2',
+        'crisp-white': '#FFFFFF',
+        'soft-border': '#E5DEC9',
+        'deep-charcoal': '#1F2937',
+        'muted-slate': '#6B7280',
+        'festive-sky': '#BAE6FD',
+        'on-festive-sky': '#0C4A6E',
+        'festive-plum': '#E9D5FF',
+        'on-festive-plum': '#3B0764',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'light-primary': '#D92D20',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFD6D0',
+        'light-on-primary-container': '#4A0904',
+        'light-secondary': '#047857',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#A7F3D0',
+        'light-on-secondary-container': '#022C22',
+        'light-tertiary': '#92400E',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FDE68A',
+        'light-on-tertiary-container': '#451A03',
+        'light-surface': '#FFFBF2',
+        'light-on-surface': '#1F2937',
+        'light-surface-container': '#FFFFFF',
+        'light-on-surface-variant': '#6B7280',
+        'light-outline': '#E5DEC9',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-flip': '420ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-flip': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-flip': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .flip-scene {
+      perspective: 1200px;
+    }
+    .flip-card {
+      transform-style: preserve-3d;
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .flip-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-face-back {
+      transform: rotateY(180deg);
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Navigation Bar (Shared App Shell) -->
+    <header class="sticky top-0 z-20 w-full bg-light-surface-container border-b border-light-outline">
+      <div class="max-w-6xl mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
+        <!-- Brand Logo -->
+        <a href="#my-gift" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-md">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-light-tertiary-container border border-light-outline">
+            <svg width="22" height="22" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect x="6" y="15" width="26" height="17" rx="4" fill="#FFFFFF" stroke="#1F2937" stroke-width="2.2"></rect>
+              <rect x="4" y="10" width="30" height="6" rx="2.5" fill="#FEF3C7" stroke="#1F2937" stroke-width="2.2"></rect>
+              <path d="M19 10C19 10 14.5 5 11.5 6.8C9.2 8.2 11.5 10 15 10H19Z" fill="#EF4444" stroke="#1F2937" stroke-width="2" stroke-linejoin="round"></path>
+              <path d="M19 10C19 10 23.5 5 26.5 6.8C28.8 8.2 26.5 10 23 10H19Z" fill="#EF4444" stroke="#1F2937" stroke-width="2" stroke-linejoin="round"></path>
+              <circle cx="14.5" cy="22" r="1.5" fill="#1F2937"></circle>
+              <path d="M21.5 22C22.2 21 23.8 21 24.5 22" stroke="#1F2937" stroke-width="2" stroke-linecap="round"></path>
+              <path d="M16.5 26C17.8 27.3 20.2 27.3 21.5 26" stroke="#1F2937" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Secret Santa</span>
+        </a>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Main navigation" class="flex items-center gap-gutter-sm">
+          <a href="#my-gift" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded-md text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">redeem</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">My Gift</span>
+          </a>
+          <a href="#draw-pool" aria-current="page" class="inline-flex items-center gap-gutter-xs px-gutter-md py-2 rounded-md bg-light-primary text-light-on-primary shadow-sm transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">ac_unit</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Draw Pool</span>
+          </a>
+        </nav>
+
+        <!-- User Avatar & Logout -->
+        <div class="flex items-center gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm px-gutter-sm py-1.5 rounded-full bg-light-surface border border-light-outline">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm">AK</span>
+            </span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface pr-gutter-xs">Astrid K.</span>
+          </div>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Log out" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container border border-light-outline text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Centered Celebratory Content -->
+    <main class="flex-1 w-full max-w-2xl mx-auto px-page-margin py-section flex flex-col items-center justify-center gap-gutter-xl">
+
+      <!-- Centerpiece: Large Tactile Flip-Card UI -->
+      <section aria-label="Secret Santa match reveal" class="w-full flip-scene">
+        <div id="flip-card" class="flip-card relative w-full min-h-[380px]">
+
+          <!-- Front State: Match Reveal -->
+          <article id="card-front" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="flip-face w-full min-h-[380px] bg-light-surface-container border border-light-outline rounded-xl p-gutter-xl shadow-[0_10px_24px_-4px_rgba(31,41,55,0.08)] flex flex-col items-center justify-between text-center gap-gutter-lg">
+            <div class="w-full flex items-center justify-between">
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                <span class="w-2 h-2 rounded-full bg-pine-green" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">Match Locked</span>
+              </span>
+              <span class="material-symbols-outlined text-light-secondary text-[22px]" aria-hidden="true">ac_unit</span>
+            </div>
+
+            <div class="flex flex-col items-center gap-gutter-md py-gutter-sm">
+              <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant">
+                You are Secret Santa for...
+              </p>
+
+              <!-- Drawn teammate avatar & name -->
+              <div class="relative inline-flex items-center justify-center w-20 h-20 rounded-full bg-light-primary-container border border-light-outline text-light-on-primary-container">
+                <span data-design-text-token="headline-md" class="font-headline text-headline-md">FL</span>
+                <span class="absolute -bottom-1 -right-1 inline-flex items-center justify-center w-7 h-7 rounded-full bg-light-tertiary-container border border-light-outline text-light-on-tertiary-container">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">redeem</span>
+                </span>
+              </div>
+
+              <h1 data-design-text-token="display-lg" class="font-display text-display-lg text-light-on-surface text-balance">
+                Freja Lindqvist
+              </h1>
+            </div>
+
+            <button id="flip-to-clue-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-xl py-3.5 rounded-md shadow-sm hover:opacity-95 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface-container transition-transform duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">flip</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Flip for Gift Clue</span>
+            </button>
+          </article>
+
+          <!-- Back / Revealed State: Butter-yellow AI Gift Clue -->
+          <article id="card-back" aria-hidden="true" data-component-id="card-elevated-back" data-component-type="card" data-component-variant="elevated" class="flip-face flip-face-back hidden w-full min-h-[380px] bg-light-tertiary-container border border-light-outline rounded-xl p-gutter-xl shadow-[0_10px_24px_-4px_rgba(31,41,55,0.08)] flex flex-col items-center justify-between text-center gap-gutter-lg">
+            <div class="w-full flex items-center justify-between">
+              <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1 rounded-full bg-light-surface-container text-light-on-surface border border-light-outline">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">auto_awesome</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm">AI Gift Clue</span>
+              </span>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-tertiary-container">
+                FOR FREJA L.
+              </span>
+            </div>
+
+            <div class="max-w-lg py-gutter-md">
+              <p data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-tertiary-container text-pretty">
+                “I brew patience one slow drop at a time, turning roasted beans into a quiet morning ritual. What am I?”
+              </p>
+            </div>
+
+            <button id="flip-to-front-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm bg-light-surface-container text-light-on-surface border border-light-outline px-gutter-xl py-3 rounded-md shadow-sm hover:bg-light-surface hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-transform duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">flip</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Flip for Gift Clue</span>
+            </button>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- Below the card: My Guess / Notes scratchpad & Back to Team Pool -->
+      <section class="w-full bg-light-surface-container border border-light-outline rounded-xl p-gutter-lg shadow-[0_4px_16px_-2px_rgba(31,41,55,0.05)] flex flex-col gap-gutter-md">
+        <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">
+            My Guess / Notes
+          </span>
+          <input type="text" placeholder="Jot down what you think Freja&#39;s gift might be..." aria-describedby="notes-hint" class="w-full bg-light-surface text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-md px-gutter-md py-3 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none transition-colors duration-state-change ease-state-change">
+          <span id="notes-hint" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+            Private to you—only visible while planning your gift.
+          </span>
+        </label>
+
+        <div class="flex items-center justify-between pt-gutter-xs">
+          <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm bg-light-surface-container text-light-on-surface border border-light-outline px-gutter-lg py-2.5 rounded-md shadow-sm hover:bg-light-surface hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-transform duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Back to Team Pool</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const flipCard = document.getElementById('flip-card');
+      const frontFace = document.getElementById('card-front');
+      const backFace = document.getElementById('card-back');
+      const toClueBtn = document.getElementById('flip-to-clue-btn');
+      const toFrontBtn = document.getElementById('flip-to-front-btn');
+
+      function setFlipped(flipped) {
+        if (flipped) {
+          frontFace.classList.add('hidden');
+          frontFace.setAttribute('aria-hidden', 'true');
+          backFace.classList.remove('hidden');
+          backFace.setAttribute('aria-hidden', 'false');
+          flipCard.classList.add('is-flipped');
+        } else {
+          backFace.classList.add('hidden');
+          backFace.setAttribute('aria-hidden', 'true');
+          frontFace.classList.remove('hidden');
+          frontFace.setAttribute('aria-hidden', 'false');
+          flipCard.classList.remove('is-flipped');
+        }
+      }
+
+      toClueBtn.addEventListener('click', function () { setFlipped(true); });
+      toFrontBtn.addEventListener('click', function () { setFlipped(false); });
+    })();
+  </script>
+
+
+</body></html>

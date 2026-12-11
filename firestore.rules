@@ -1,0 +1,43 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Pool roster visible to signed-in participants.
+    // Never stores the actual secret gift item name.
+    match /participants/{participantId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(participantId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.isTaken == false;
+
+      // Owner can update their own clue/profile/gift readiness.
+      // Another participant can atomically claim an available participant (isTaken: false -> true).
+      allow update: if isOwner(participantId)
+        || (
+          isSignedIn()
+          && request.auth.uid != participantId
+          && resource.data.isTaken == false
+          && request.resource.data.isTaken == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isTaken', 'updatedAt'])
+        );
+    }
+
+    // Strictly private: stores the raw gift name or URL entered by the user.
+    match /privateGifts/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Strictly private: stores who the user drew and their private guess/notes.
+    match /draws/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+  }
+}
