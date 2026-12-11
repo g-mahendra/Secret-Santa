@@ -48,10 +48,46 @@ export async function signIn(email: string, password: string): Promise<UserProfi
   };
 }
 
-export async function signUp(name: string, email: string, password: string): Promise<UserProfile> {
+async function verifyInviteCode(inviteCode: string): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch('/api/verify-invite', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inviteCode }),
+    });
+  } catch {
+    if (import.meta.env.DEV) return;
+    throw new Error('Unable to verify team invite code. Please try again.');
+  }
+
+  if (res.status === 404 && import.meta.env.DEV) {
+    return;
+  }
+
+  if (!res.ok) {
+    let errorMessage = 'Invalid team invite code.';
+    try {
+      const data = (await res.json()) as { error?: string };
+      if (data.error) errorMessage = data.error;
+    } catch {
+      // Keep default error message
+    }
+    throw new Error(errorMessage);
+  }
+}
+
+export async function signUp(
+  name: string,
+  email: string,
+  password: string,
+  inviteCode: string
+): Promise<UserProfile> {
   if (!isFirebaseConfigured || !auth || !db) {
     return demoStore.signUp(name, email);
   }
+
+  await verifyInviteCode(inviteCode);
 
   const cred = await createUserWithEmailAndPassword(auth, email, password);
   const displayName = name.trim() || email.split('@')[0];

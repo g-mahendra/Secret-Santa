@@ -12,6 +12,7 @@ export function AuthPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -25,6 +26,10 @@ export function AuthPage() {
       setError('Please enter your name so teammates can recognize you in the pool.');
       return;
     }
+    if (!isLogin && !inviteCode.trim()) {
+      setError('Please enter the team invite code to join this exchange.');
+      return;
+    }
     if (!email.trim() || !password.trim()) {
       setError('Please enter both your email and password.');
       return;
@@ -35,7 +40,7 @@ export function AuthPage() {
       if (isLogin) {
         await signIn(email.trim(), password);
       } else {
-        await signUp(name.trim(), email.trim(), password);
+        await signUp(name.trim(), email.trim(), password, inviteCode.trim());
       }
       navigate('/my-gift');
     } catch (err) {
@@ -196,6 +201,32 @@ export function AuthPage() {
                   />
                 </div>
               </label>
+
+              {!isLogin && (
+                <label className="flex flex-col gap-gutter-xs w-full">
+                  <span className="font-label text-label-lg text-light-on-surface">
+                    Team Invite Code
+                  </span>
+                  <div className="relative flex items-center">
+                    <span
+                      aria-hidden="true"
+                      className="material-symbols-outlined text-light-on-surface-variant text-[18px] absolute left-3 pointer-events-none"
+                    >
+                      key
+                    </span>
+                    <input
+                      type="password"
+                      name="inviteCode"
+                      autoComplete="off"
+                      placeholder="Enter team passcode"
+                      value={inviteCode}
+                      onChange={(e) => setInviteCode(e.target.value)}
+                      required
+                      className="w-full bg-light-surface-container text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-md pl-10 pr-gutter-md py-2.5 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none transition-colors duration-state-change ease-state-change"
+                    />
+                  </div>
+                </label>
+              )}
 
               <div className="pt-gutter-xs">
                 <button
