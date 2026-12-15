@@ -30,12 +30,23 @@ service cloud.firestore {
         );
     }
 
-    // Strictly private: stores the raw gift name or URL entered by the user.
+    // Strictly private: stores the raw gift name/URL, generation count, and lock state.
     match /privateGifts/{userId} {
       allow read, write: if isOwner(userId);
     }
 
-    // Strictly private: stores who the user drew and their private guess/notes.
+    // Readable only by the gift owner OR the Secret Santa who has locked a draw for them.
+    match /giftReveals/{targetId} {
+      allow write: if isOwner(targetId);
+      allow read: if isOwner(targetId)
+        || (
+          isSignedIn()
+          && exists(/databases/$(database)/documents/draws/$(request.auth.uid))
+          && get(/databases/$(database)/documents/draws/$(request.auth.uid)).data.targetUid == targetId
+        );
+    }
+
+    // Strictly private: stores who the user drew, quiz options/guess, and private notes.
     match /draws/{userId} {
       allow read, write: if isOwner(userId);
     }

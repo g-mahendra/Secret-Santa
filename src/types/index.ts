@@ -30,6 +30,12 @@ export interface DrawMatch {
   targetName: string;
   targetInitials: string;
   targetClue: string;
+  targetGiftName?: string;
+  targetGiftInput?: string;
+  quizOptions?: string[];
+  correctOption?: string;
+  selectedOption?: string;
+  isGuessCorrect?: boolean;
   notes: string;
   drawnAt?: string;
 }

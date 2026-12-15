@@ -1,6 +1,27 @@
 import type { DrawMatch, PoolParticipant, PrivateGift, UserProfile } from '../types';
 import { getInitials } from './clueGenerator';
 
+const DEMO_GIFT_NAMES: Record<string, string> = {
+  'p-1': 'Ceramic Pour-Over Coffee Dripper',
+  'p-2': 'Cedarwood & Cinnamon Soy Candle',
+  'p-3': 'Linen-Bound Sketchbook & Journal',
+  'p-4': 'Ceremonial Matcha Whisk Set',
+  'p-5': 'Brass & Walnut Desk Puzzle',
+  'p-6': 'Merino Wool Winter Scarf',
+  'p-7': 'Compact Rechargeable Flashlight',
+  'p-8': 'Spiced Nordic Gingerbread Tin',
+  'p-9': 'Insulated Stainless Travel Tumbler',
+  'p-10': 'Nordic Forest Strategy Board Game',
+  'p-11': 'Speckled Stoneware Tea Mug',
+  'p-12': 'Wireless Mechanical Mini Keyboard',
+  'p-13': 'Roasted Sea-Salt Pistachio Trio',
+  'p-14': 'Handcrafted Felt & Brass Ornaments',
+  'p-15': 'Instant Film Pocket Camera',
+  'p-16': 'Bergamot & Pine Eau de Parfum',
+  'p-17': 'Heavyweight Nordic Wool Cabin Socks',
+  'p-18': 'Pocket Brass Vintage Compass',
+};
+
 const STORAGE_KEY = 'nordic_secret_santa_demo_v1';
 
 interface DemoState {
@@ -295,16 +316,14 @@ export const demoStore = {
     return privateGift;
   },
 
-  drawParticipant(targetUid?: string): DrawMatch {
+  drawParticipant(): DrawMatch {
     const state = readState();
     if (state.drawMatch) return state.drawMatch;
 
     const available = state.participants.filter(
       (p) => !p.isTaken && p.uid !== state.user?.uid
     );
-    const chosen = targetUid
-      ? available.find((p) => p.uid === targetUid)
-      : available[Math.floor(Math.random() * available.length)];
+    const chosen = available[Math.floor(Math.random() * available.length)];
 
     if (!chosen) {
       throw new Error('No available teammates left to draw.');
@@ -314,11 +333,14 @@ export const demoStore = {
       p.uid === chosen.uid ? { ...p, isTaken: true } : p
     );
 
+    const giftName = DEMO_GIFT_NAMES[chosen.uid] || 'Festive Mystery Gift';
     const match: DrawMatch = {
       targetUid: chosen.uid,
       targetName: chosen.displayName,
       targetInitials: chosen.initials,
       targetClue: chosen.clue,
+      targetGiftName: giftName,
+      targetGiftInput: giftName,
       notes: '',
       drawnAt: new Date().toISOString(),
     };
@@ -330,6 +352,30 @@ export const demoStore = {
     });
 
     return match;
+  },
+
+  saveQuizOptions(quizOptions: string[], correctOption: string): DrawMatch | null {
+    const state = readState();
+    if (!state.drawMatch) return null;
+    const updated: DrawMatch = {
+      ...state.drawMatch,
+      quizOptions,
+      correctOption,
+    };
+    writeState({ ...state, drawMatch: updated });
+    return updated;
+  },
+
+  saveSelectedGuess(selectedOption: string, isGuessCorrect: boolean): DrawMatch | null {
+    const state = readState();
+    if (!state.drawMatch) return null;
+    const updated: DrawMatch = {
+      ...state.drawMatch,
+      selectedOption,
+      isGuessCorrect,
+    };
+    writeState({ ...state, drawMatch: updated });
+    return updated;
   },
 
   updateDrawNotes(notes: string): DrawMatch | null {

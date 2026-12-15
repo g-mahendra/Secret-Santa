@@ -11,7 +11,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
-import { generateFallbackClue } from '../lib/clueGenerator';
+import { buildFallbackClueOptions, generateFallbackClue } from '../lib/clueGenerator';
 import { demoStore } from '../lib/demoStore';
 import type { DrawMatch, PoolParticipant, PrivateGift, UserProfile } from '../types';
 
@@ -182,16 +182,31 @@ export async function saveMyGiftAndJoinPool(
   }
 
   const giftRef = doc(db, 'privateGifts', user.uid);
+  const giftRevealRef = doc(db, 'giftReveals', user.uid);
   const participantRef = doc(db, 'participants', user.uid);
+  const cleanGiftInput = giftName.trim();
+  const cleanDisplayName = resolvedName?.trim() || cleanGiftInput;
+  const cleanClue = clue.trim();
 
   await setDoc(
     giftRef,
     {
-      giftName: giftName.trim(),
+      giftName: cleanGiftInput,
       ...(resolvedName?.trim() ? { resolvedName: resolvedName.trim() } : {}),
-      clue: clue.trim(),
+      clue: cleanClue,
       ...(typeof generationsUsed === 'number' ? { generationsUsed } : {}),
       isLocked: true,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+
+  await setDoc(
+    giftRevealRef,
+    {
+      giftName: cleanGiftInput,
+      resolvedName: cleanDisplayName,
+      clue: cleanClue,
       updatedAt: serverTimestamp(),
     },
     { merge: true }
@@ -204,11 +219,38 @@ export async function saveMyGiftAndJoinPool(
       displayName: user.displayName,
       initials: user.initials,
       hasGift: true,
-      clue: clue.trim(),
+      clue: cleanClue,
       updatedAt: serverTimestamp(),
     },
     { merge: true }
   );
+}
+
+function mapDrawDoc(data: Record<string, unknown>): DrawMatch {
+  return {
+    targetUid: String(data.targetUid || ''),
+    targetName: String(data.targetName || ''),
+    targetInitials: String(data.targetInitials || ''),
+    targetClue: String(data.targetClue || ''),
+    targetGiftName:
+      typeof data.targetGiftName === 'string' && data.targetGiftName.trim()
+        ? data.targetGiftName.trim()
+        : undefined,
+    targetGiftInput:
+      typeof data.targetGiftInput === 'string' && data.targetGiftInput.trim()
+        ? data.targetGiftInput.trim()
+        : undefined,
+    quizOptions: Array.isArray(data.quizOptions)
+      ? data.quizOptions.filter((v): v is string => typeof v === 'string')
+      : undefined,
+    correctOption:
+      typeof data.correctOption === 'string' ? data.correctOption : undefined,
+    selectedOption:
+      typeof data.selectedOption === 'string' ? data.selectedOption : undefined,
+    isGuessCorrect:
+      typeof data.isGuessCorrect === 'boolean' ? data.isGuessCorrect : undefined,
+    notes: String(data.notes || ''),
+  };
 }
 
 export function subscribeToMyDraw(
@@ -227,54 +269,31 @@ export function subscribeToMyDraw(
       callback(null);
       return;
     }
-    const data = snap.data();
-    callback({
-      targetUid: String(data.targetUid || ''),
-      targetName: String(data.targetName || ''),
-      targetInitials: String(data.targetInitials || ''),
-      targetClue: String(data.targetClue || ''),
-      notes: String(data.notes || ''),
-    });
+    callback(mapDrawDoc(snap.data() as Record<string, unknown>));
   });
 }
 
-export async function drawParticipant(
+export async function drawRandomParticipant(
   callerUid: string,
-  targetUid?: string,
-  availableCandidates?: PoolParticipant[]
+  availableCandidates: PoolParticipant[]
 ): Promise<DrawMatch> {
   if (!isFirebaseConfigured || !db) {
-    return demoStore.drawParticipant(targetUid);
+    return demoStore.drawParticipant();
   }
 
   const firestore = db;
   const drawRef = doc(firestore, 'draws', callerUid);
-
-  const chosenUid =
-    targetUid ||
-    (() => {
-      const pool = (availableCandidates || []).filter((p) => !p.isTaken && p.uid !== callerUid);
-      if (pool.length === 0) {
-        throw new Error('No available teammates left in the draw pool.');
-      }
-      return pool[Math.floor(Math.random() * pool.length)].uid;
-    })();
-
-  if (chosenUid === callerUid) {
-    throw new Error('You cannot draw your own name.');
+  const pool = availableCandidates.filter((p) => !p.isTaken && p.uid !== callerUid);
+  if (pool.length === 0) {
+    throw new Error('No available teammates left in the draw pool.');
   }
 
-  return runTransaction(firestore, async (tx) => {
+  const chosenUid = pool[Math.floor(Math.random() * pool.length)].uid;
+
+  const match = await runTransaction(firestore, async (tx) => {
     const existingDraw = await tx.get(drawRef);
     if (existingDraw.exists()) {
-      const data = existingDraw.data();
-      return {
-        targetUid: String(data.targetUid),
-        targetName: String(data.targetName),
-        targetInitials: String(data.targetInitials),
-        targetClue: String(data.targetClue),
-        notes: String(data.notes || ''),
-      };
+      return mapDrawDoc(existingDraw.data() as Record<string, unknown>);
     }
 
     const targetRef = doc(firestore, 'participants', chosenUid);
@@ -285,7 +304,7 @@ export async function drawParticipant(
 
     const targetData = targetSnap.data();
     if (targetData.isTaken) {
-      throw new Error('That teammate was just drawn by someone else. Try another!');
+      throw new Error('That teammate was just drawn by someone else. Please try again!');
     }
 
     tx.update(targetRef, {
@@ -293,7 +312,7 @@ export async function drawParticipant(
       updatedAt: serverTimestamp(),
     });
 
-    const match: DrawMatch = {
+    const newMatch: DrawMatch = {
       targetUid: targetSnap.id,
       targetName: String(targetData.displayName || 'Teammate'),
       targetInitials: String(targetData.initials || 'TM'),
@@ -304,11 +323,165 @@ export async function drawParticipant(
     };
 
     tx.set(drawRef, {
-      ...match,
+      ...newMatch,
       drawnAt: serverTimestamp(),
     });
 
-    return match;
+    return newMatch;
+  });
+
+  // Now that draws/{callerUid} exists, Firestore rules permit reading giftReveals/{targetUid}
+  if (!match.targetGiftName) {
+    try {
+      const revealSnap = await getDoc(doc(firestore, 'giftReveals', match.targetUid));
+      if (revealSnap.exists()) {
+        const revealData = revealSnap.data();
+        const targetGiftName = String(
+          revealData.resolvedName || revealData.giftName || 'Mystery Holiday Gift'
+        ).trim();
+        const targetGiftInput = String(revealData.giftName || targetGiftName).trim();
+        await updateDoc(drawRef, { targetGiftName, targetGiftInput });
+        return { ...match, targetGiftName, targetGiftInput };
+      }
+    } catch (err) {
+      console.warn('[drawRandomParticipant] Could not read giftReveals:', err);
+    }
+  }
+
+  return match;
+}
+
+export interface QuizOptionsResult {
+  options: string[];
+  correctOption?: string;
+  failed: boolean;
+}
+
+export async function ensureDrawQuizOptions(
+  uid: string,
+  match: DrawMatch
+): Promise<QuizOptionsResult> {
+  if (match.quizOptions && match.quizOptions.length === 3 && match.correctOption) {
+    return {
+      options: match.quizOptions,
+      correctOption: match.correctOption,
+      failed: false,
+    };
+  }
+
+  let giftName = match.targetGiftName;
+  let giftInput = match.targetGiftInput;
+
+  if (!giftName && isFirebaseConfigured && db) {
+    try {
+      const revealSnap = await getDoc(doc(db, 'giftReveals', match.targetUid));
+      if (revealSnap.exists()) {
+        const revealData = revealSnap.data();
+        giftName = String(
+          revealData.resolvedName || revealData.giftName || 'Mystery Holiday Gift'
+        ).trim();
+        giftInput = String(revealData.giftName || giftName).trim();
+      }
+    } catch {
+      // Continue below
+    }
+  }
+
+  const finalGiftName = giftName || 'Mystery Holiday Gift';
+
+  if (isFirebaseConfigured && db && (!match.targetGiftName || !match.targetGiftInput)) {
+    try {
+      await updateDoc(doc(db, 'draws', uid), {
+        targetGiftName: finalGiftName,
+        ...(giftInput ? { targetGiftInput: giftInput } : {}),
+      });
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  let result: { options: string[]; correctOption: string } | null = null;
+  let apiErrored = false;
+
+  try {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (isFirebaseConfigured && auth?.currentUser) {
+      headers.Authorization = `Bearer ${await auth.currentUser.getIdToken()}`;
+    }
+
+    const res = await fetch('/api/generate-clue-options', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        giftName: finalGiftName,
+        clue: match.targetClue,
+      }),
+    });
+
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      if (!isFirebaseConfigured) {
+        result = buildFallbackClueOptions(finalGiftName, match.targetClue);
+      } else {
+        apiErrored = true;
+      }
+    } else if (res.ok) {
+      const data = (await res.json()) as { options?: unknown; correctOption?: unknown };
+      if (
+        Array.isArray(data.options) &&
+        data.options.length === 3 &&
+        data.options.every((o) => typeof o === 'string') &&
+        typeof data.correctOption === 'string'
+      ) {
+        result = { options: data.options, correctOption: data.correctOption };
+      } else {
+        apiErrored = true;
+      }
+    } else {
+      apiErrored = true;
+    }
+  } catch {
+    if (!isFirebaseConfigured) {
+      result = buildFallbackClueOptions(finalGiftName, match.targetClue);
+    } else {
+      apiErrored = true;
+    }
+  }
+
+  if (!result || apiErrored) {
+    return { options: [], correctOption: undefined, failed: true };
+  }
+
+  if (!isFirebaseConfigured || !db) {
+    demoStore.saveQuizOptions(result.options, result.correctOption);
+  } else {
+    await updateDoc(doc(db, 'draws', uid), {
+      targetGiftName: finalGiftName,
+      ...(giftInput ? { targetGiftInput: giftInput } : {}),
+      quizOptions: result.options,
+      correctOption: result.correctOption,
+    });
+  }
+
+  return {
+    options: result.options,
+    correctOption: result.correctOption,
+    failed: false,
+  };
+}
+
+export async function submitDrawGuess(
+  uid: string,
+  selectedOption: string,
+  isGuessCorrect: boolean
+): Promise<void> {
+  if (!isFirebaseConfigured || !db) {
+    demoStore.saveSelectedGuess(selectedOption, isGuessCorrect);
+    return;
+  }
+  await updateDoc(doc(db, 'draws', uid), {
+    selectedOption,
+    isGuessCorrect,
   });
 }
 

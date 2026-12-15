@@ -132,3 +132,166 @@ export function extractProductDisplayName(rawInput: string): string {
     return 'Product from link';
   }
 }
+
+const CATEGORY_DECOYS: Array<{ keywords: string[]; decoys: [string, string] }> = [
+  {
+    keywords: ['coffee', 'espresso', 'pour', 'dripper', 'kettle', 'bean', 'roast', 'matcha', 'tea', 'mug'],
+    decoys: ['French Press Carafe', 'Electric Milk Frother'],
+  },
+  {
+    keywords: ['headphone', 'earbud', 'airpod', 'audio', 'speaker', 'sony'],
+    decoys: ['Portable Bluetooth Speaker', 'Wireless Charging Pad'],
+  },
+  {
+    keywords: ['candle', 'blanket', 'scarf', 'wool', 'knit', 'slipper', 'sock', 'hygge'],
+    decoys: ['Cashmere Winter Scarf', 'Cedarwood Soy Candle'],
+  },
+  {
+    keywords: ['notebook', 'journal', 'pen', 'sketch', 'book', 'diary'],
+    decoys: ['Brass Fountain Pen', 'Hardcover Sketchbook'],
+  },
+  {
+    keywords: ['camera', 'lens', 'polaroid', 'instant', 'photo'],
+    decoys: ['Clip-On Phone Lens', 'Leather Photo Album'],
+  },
+  {
+    keywords: ['keyboard', 'mouse', 'desk', 'lamp', 'charger'],
+    decoys: ['Warm LED Desk Lamp', 'Braided USB-C Dock'],
+  },
+];
+
+export function toGenericGiftLabel(giftName: string): string {
+  const lower = giftName.toLowerCase();
+  if (lower.includes('earbud') || lower.includes('buds') || lower.includes('airpod')) {
+    return 'Noise Cancelling Earbuds';
+  }
+  if (lower.includes('headphone')) {
+    return 'Wireless Over-Ear Headphones';
+  }
+  if (lower.includes('pour-over') || lower.includes('dripper')) {
+    return 'Pour-Over Coffee Maker';
+  }
+  if (lower.includes('espresso') || lower.includes('coffee')) {
+    return 'Artisan Coffee Maker';
+  }
+  if (lower.includes('matcha')) {
+    return 'Matcha Tea Whisk Set';
+  }
+  if (lower.includes('candle')) {
+    return 'Scented Soy Candle';
+  }
+  if (lower.includes('journal') || lower.includes('sketchbook') || lower.includes('notebook')) {
+    return 'Hardcover Sketchbook Journal';
+  }
+  if (lower.includes('scarf')) {
+    return 'Cozy Merino Scarf';
+  }
+  if (lower.includes('mug')) {
+    return 'Handcrafted Ceramic Mug';
+  }
+  if (lower.includes('keyboard')) {
+    return 'Wireless Mechanical Keyboard';
+  }
+  if (lower.includes('camera')) {
+    return 'Instant Film Camera';
+  }
+  if (lower.includes('sock')) {
+    return 'Warm Wool Cabin Socks';
+  }
+  return giftName.trim() || 'Festive Mystery Gift';
+}
+
+export function buildFallbackClueOptions(
+  giftName: string,
+  clue: string
+): { options: string[]; correctOption: string } {
+  const genericGift = toGenericGiftLabel(giftName);
+  const searchSpace = `${giftName} ${genericGift} ${clue}`.toLowerCase();
+
+  let decoys: [string, string] = ['Artisanal Hot Cocoa Set', 'Nordic Wool Throw Blanket'];
+  for (const entry of CATEGORY_DECOYS) {
+    if (entry.keywords.some((kw) => searchSpace.includes(kw))) {
+      decoys = entry.decoys;
+      break;
+    }
+  }
+
+  const filtered = decoys.filter((d) => d.toLowerCase() !== genericGift.toLowerCase());
+  const finalDecoys =
+    filtered.length === 2 ? filtered : ['Cozy Winter Gift Box', 'Handcrafted Ceramic Mug'];
+
+  const options = [genericGift, finalDecoys[0], finalDecoys[1]];
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
+  }
+
+  return { options, correctOption: genericGift };
+}
+
+const STOP_WORDS = new Set([
+  'a',
+  'an',
+  'the',
+  'of',
+  'for',
+  'with',
+  'and',
+  'or',
+  'in',
+  'on',
+  'to',
+  'my',
+  'some',
+  'pair',
+  'set',
+  'new',
+]);
+
+function tokenizeMeaningful(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2 && !STOP_WORDS.has(t));
+}
+
+export function isManualGuessCorrect(
+  guess: string,
+  actualGiftName?: string,
+  genericCorrectOption?: string
+): boolean {
+  const cleanGuess = guess.trim().toLowerCase();
+  if (!cleanGuess) return false;
+
+  const targets = [actualGiftName, genericCorrectOption]
+    .filter((t): t is string => Boolean(t && t.trim()))
+    .map((t) => t.trim().toLowerCase());
+
+  if (targets.length === 0) return false;
+
+  for (const target of targets) {
+    if (target === cleanGuess) return true;
+    if (cleanGuess.length >= 4 && (target.includes(cleanGuess) || cleanGuess.includes(target))) {
+      return true;
+    }
+  }
+
+  const guessTokens = tokenizeMeaningful(cleanGuess);
+  if (guessTokens.length === 0) return false;
+
+  for (const target of targets) {
+    const targetTokens = tokenizeMeaningful(target);
+    if (targetTokens.length === 0) continue;
+
+    const overlapCount = guessTokens.filter((gt) =>
+      targetTokens.some((tt) => tt === gt || (gt.length >= 4 && (tt.includes(gt) || gt.includes(tt))))
+    ).length;
+
+    if (overlapCount === guessTokens.length) return true;
+    if (overlapCount >= Math.max(2, Math.ceil(targetTokens.length * 0.6))) return true;
+  }
+
+  return false;
+}

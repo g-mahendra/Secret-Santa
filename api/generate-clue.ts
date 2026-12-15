@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import { sanitizeErrorDetail, verifyFirebaseIdToken } from './_lib/auth.ts';
 
 class LinkResolutionError extends Error {
   constructor(message: string) {
@@ -381,42 +382,6 @@ async function resolveGiftInput(rawInput: string): Promise<{
   throw new LinkResolutionError(
     'Could not read product details from that link (the store may block automated previews or require login). Please paste the product name instead.'
   );
-}
-
-async function verifyFirebaseIdToken(authHeader: string | null): Promise<boolean> {
-  const firebaseApiKey = process.env.VITE_FIREBASE_API_KEY;
-  if (!firebaseApiKey) {
-    // Firebase Auth not configured on this deployment (demo mode)
-    return true;
-  }
-
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return false;
-  }
-
-  const idToken = authHeader.slice('Bearer '.length).trim();
-  if (!idToken) return false;
-
-  try {
-    const resp = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(
-        firebaseApiKey
-      )}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken }),
-      }
-    );
-    return resp.ok;
-  } catch {
-    return false;
-  }
-}
-
-function sanitizeErrorDetail(err: unknown): string | undefined {
-  if (!(err instanceof Error) || !err.message) return undefined;
-  return err.message.replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED]');
 }
 
 export async function POST(request: Request): Promise<Response> {
