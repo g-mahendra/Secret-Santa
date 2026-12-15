@@ -11,6 +11,7 @@ export interface PoolParticipant {
   initials: string;
   hasGift: boolean;
   isTaken: boolean;
+  hasDrawn?: boolean;
   giftNumber: number;
   clue: string;
   colorVariant?: 'secondary' | 'tertiary' | 'primary';

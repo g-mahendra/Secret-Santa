@@ -32,6 +32,15 @@ export function RevealCardPage() {
   const [notes, setNotes] = useState('');
   const [notesSaved, setNotesSaved] = useState(false);
 
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (!user) return;
     const unsub = subscribeToMyDraw(user.uid, (nextMatch) => {
@@ -41,48 +50,53 @@ export function RevealCardPage() {
         setQuizOptions(nextMatch.quizOptions);
         setCorrectOption(nextMatch.correctOption);
         setOptionsFailed(false);
+        setLoadingOptions(false);
       }
       setLoading(false);
     });
     return unsub;
   }, [user]);
 
+  const targetUid = match?.targetUid ?? null;
+  const hasSavedOptions = Boolean(
+    match?.quizOptions && match.quizOptions.length === 3 && match.correctOption
+  );
+
   useEffect(() => {
-    if (!user || !match) return;
-    if (match.quizOptions && match.quizOptions.length === 3 && match.correctOption) {
+    if (!user || !match || !targetUid || hasSavedOptions) {
       return;
     }
-    if (fetchedQuizTargetRef.current === match.targetUid) {
+    if (fetchedQuizTargetRef.current === targetUid) {
       return;
     }
 
-    fetchedQuizTargetRef.current = match.targetUid;
-    let active = true;
+    fetchedQuizTargetRef.current = targetUid;
     setLoadingOptions(true);
     setOptionsFailed(false);
 
     ensureDrawQuizOptions(user.uid, match)
       .then((res) => {
-        if (!active) return;
+        if (!isMountedRef.current || fetchedQuizTargetRef.current !== targetUid) return;
         if (res.failed || res.options.length !== 3) {
           setOptionsFailed(true);
           setQuizOptions([]);
         } else {
           setQuizOptions(res.options);
           setCorrectOption(res.correctOption);
+          setOptionsFailed(false);
         }
       })
       .catch(() => {
-        if (active) setOptionsFailed(true);
+        if (isMountedRef.current && fetchedQuizTargetRef.current === targetUid) {
+          setOptionsFailed(true);
+        }
       })
       .finally(() => {
-        if (active) setLoadingOptions(false);
+        if (isMountedRef.current && fetchedQuizTargetRef.current === targetUid) {
+          setLoadingOptions(false);
+        }
       });
-
-    return () => {
-      active = false;
-    };
-  }, [user, match]);
+  }, [user, targetUid, hasSavedOptions, match]);
 
   const handleSelectOption = async (option: string) => {
     if (!user || !match || match.selectedOption || submittingGuess) return;
@@ -339,7 +353,7 @@ export function RevealCardPage() {
         )}
 
         {/* Options Loading / Failure Notice / 3 Generic Option Buttons */}
-        {loadingOptions ? (
+        {loadingOptions && quizOptions.length === 0 ? (
           <div className="flex flex-col gap-gutter-sm">
             {[0, 1, 2].map((i) => (
               <div

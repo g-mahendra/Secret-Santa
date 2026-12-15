@@ -90,10 +90,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       {!isFirebaseConfigured && (
-        <div className="bg-light-tertiary-container/60 border-b border-light-outline px-4 py-2 text-center">
-          <p className="font-label text-label-sm text-light-on-tertiary-container">
-            Running in local preview mode — add your Firebase project keys to{' '}
-            <code className="font-mono">.env</code> to connect live Firebase Auth &amp; Firestore.
+        <div className="bg-light-primary-container/60 border-b border-light-outline px-4 py-2 text-center">
+          <p className="font-label text-label-sm text-light-on-primary-container">
+            Firebase is not configured — fill in <code className="font-mono">VITE_FIREBASE_*</code>{' '}
+            in <code className="font-mono">.env</code> and restart the server.
           </p>
         </div>
       )}

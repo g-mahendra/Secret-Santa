@@ -83,32 +83,38 @@ export function DrawPoolPage() {
           </p>
         </div>
 
-        {myDraw ? (
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          {myDraw && (
+            <button
+              type="button"
+              onClick={() => navigate('/reveal')}
+              className="inline-flex items-center justify-center gap-gutter-sm bg-light-secondary text-light-on-secondary px-gutter-lg py-3.5 rounded-md shadow-sm hover:opacity-95 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface transition-transform duration-state-change ease-state-change"
+            >
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                redeem
+              </span>
+              <span className="font-label text-label-lg">View My Match ({myDraw.targetName})</span>
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={() => navigate('/reveal')}
-            className="inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-xl py-3.5 rounded-md shadow-sm hover:opacity-95 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface transition-transform duration-state-change ease-state-change"
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              redeem
-            </span>
-            <span className="font-label text-label-lg">View My Match ({myDraw.targetName})</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={drawing || availableForMeCount === 0}
+            disabled={Boolean(myDraw) || drawing || availableForMeCount === 0}
             onClick={() => void handleRandomDraw()}
-            className="inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-xl py-3.5 rounded-md shadow-sm hover:opacity-95 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface transition-transform duration-state-change ease-state-change"
+            className="inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-xl py-3.5 rounded-md shadow-sm hover:opacity-95 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface transition-transform duration-state-change ease-state-change"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               casino
             </span>
             <span className="font-label text-label-lg">
-              {drawing ? 'Drawing...' : 'Draw a Random Name'}
+              {myDraw
+                ? 'Match Already Drawn'
+                : drawing
+                  ? 'Drawing...'
+                  : 'Draw a Random Name'}
             </span>
           </button>
-        )}
+        </div>
       </section>
 
       {error && (

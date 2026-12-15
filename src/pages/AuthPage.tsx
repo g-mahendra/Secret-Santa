@@ -252,8 +252,9 @@ export function AuthPage() {
               disposable email instead.
             </p>
             {!isFirebaseConfigured && (
-              <p className="font-label text-label-sm text-light-tertiary">
-                Demo mode active: sign in with any email &amp; password to explore.
+              <p className="font-label text-label-sm text-light-primary">
+                Firebase is not configured yet. Add your <code className="font-mono">VITE_FIREBASE_*</code>{' '}
+                values to <code className="font-mono">.env</code> and restart the server.
               </p>
             )}
           </div>

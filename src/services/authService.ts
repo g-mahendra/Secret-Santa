@@ -8,15 +8,15 @@ import {
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
 import { getInitials } from '../lib/clueGenerator';
-import { demoStore } from '../lib/demoStore';
 import type { UserProfile } from '../types';
+
+const FIREBASE_NOT_CONFIGURED_MSG =
+  'Firebase is not configured. Please fill in your VITE_FIREBASE_* values in .env and restart the server.';
 
 export function subscribeToAuth(callback: (user: UserProfile | null) => void): () => void {
   if (!isFirebaseConfigured || !auth) {
-    callback(demoStore.getState().user);
-    const handler = () => callback(demoStore.getState().user);
-    window.addEventListener('demo-store-updated', handler);
-    return () => window.removeEventListener('demo-store-updated', handler);
+    callback(null);
+    return () => {};
   }
 
   return onAuthStateChanged(auth, (fbUser) => {
@@ -36,7 +36,7 @@ export function subscribeToAuth(callback: (user: UserProfile | null) => void): (
 
 export async function signIn(email: string, password: string): Promise<UserProfile> {
   if (!isFirebaseConfigured || !auth) {
-    return demoStore.signIn(email);
+    throw new Error(FIREBASE_NOT_CONFIGURED_MSG);
   }
   const cred = await signInWithEmailAndPassword(auth, email, password);
   const displayName = cred.user.displayName || email.split('@')[0] || 'Participant';
@@ -84,7 +84,7 @@ export async function signUp(
   inviteCode: string
 ): Promise<UserProfile> {
   if (!isFirebaseConfigured || !auth || !db) {
-    return demoStore.signUp(name, email);
+    throw new Error(FIREBASE_NOT_CONFIGURED_MSG);
   }
 
   await verifyInviteCode(inviteCode);
@@ -101,6 +101,7 @@ export async function signUp(
     initials,
     hasGift: false,
     isTaken: false,
+    hasDrawn: false,
     giftNumber: Math.floor(Math.random() * 90) + 10,
     clue: '',
     createdAt: serverTimestamp(),
@@ -117,7 +118,6 @@ export async function signUp(
 
 export async function signOut(): Promise<void> {
   if (!isFirebaseConfigured || !auth) {
-    demoStore.signOut();
     return;
   }
   await firebaseSignOut(auth);

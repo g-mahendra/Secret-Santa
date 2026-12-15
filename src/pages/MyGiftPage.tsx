@@ -11,21 +11,17 @@ import {
   saveMyGiftAndJoinPool,
 } from '../services/exchangeService';
 
-const DEFAULT_GIFT = 'Sony WH-1000XM5 Headphones';
-const DEFAULT_CLUE =
-  '“I silence the chaos of open-office chatter and hug your ears in velvet quiet. What am I?”';
-
 export function MyGiftPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const clueInputRef = useRef<HTMLTextAreaElement>(null);
 
-  const [giftInput, setGiftInput] = useState(DEFAULT_GIFT);
+  const [giftInput, setGiftInput] = useState('');
   const [resolvedProduct, setResolvedProduct] = useState<{
     input: string;
     name: string;
   } | null>(null);
-  const [clue, setClue] = useState(DEFAULT_CLUE);
+  const [clue, setClue] = useState('');
   const [generationsUsed, setGenerationsUsed] = useState(0);
   const [isLocked, setIsLocked] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -105,9 +101,6 @@ export function MyGiftPage() {
       }
     } catch (err) {
       console.error('[MyGiftPage] Clue generation failed:', err);
-      if (clue === DEFAULT_CLUE && trimmedInput !== DEFAULT_GIFT) {
-        setClue('');
-      }
       const code = err instanceof ClueGenerationError ? err.code : undefined;
       if (code === 'unresolvable_link') {
         setError(
@@ -153,7 +146,11 @@ export function MyGiftPage() {
       setShowConfirmModal(false);
     } catch (err) {
       console.error('[MyGiftPage] Failed to save gift:', err);
-      setError('Something went wrong while saving your gift. Please try again.');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Something went wrong while saving your gift. Please try again.'
+      );
       setShowConfirmModal(false);
     } finally {
       setSaving(false);
