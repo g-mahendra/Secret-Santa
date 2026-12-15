@@ -21,34 +21,85 @@ const COLOR_CYCLE: Array<'secondary' | 'tertiary' | 'primary'> = [
   'primary',
 ];
 
-export async function generateCrypticClue(giftName: string, attempt: number): Promise<string> {
+export const MAX_CLUE_GENERATIONS = 2;
+
+export class ClueGenerationError extends Error {
+  code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.name = 'ClueGenerationError';
+    this.code = code;
+  }
+}
+
+export interface GeneratedClueResult {
+  clue: string;
+  productName?: string;
+}
+
+export async function generateCrypticClue(
+  giftName: string,
+  attempt: number
+): Promise<GeneratedClueResult> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+
+  if (isFirebaseConfigured && auth?.currentUser) {
+    const idToken = await auth.currentUser.getIdToken();
+    headers.Authorization = `Bearer ${idToken}`;
+  }
+
+  let res: Response;
   try {
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-
-    if (isFirebaseConfigured && auth?.currentUser) {
-      const idToken = await auth.currentUser.getIdToken();
-      headers.Authorization = `Bearer ${idToken}`;
-    }
-
-    const res = await fetch('/api/generate-clue', {
+    res = await fetch('/api/generate-clue', {
       method: 'POST',
       headers,
       body: JSON.stringify({ giftName, attempt }),
     });
-
-    if (res.ok) {
-      const data = (await res.json()) as { clue?: string };
-      if (data.clue) {
-        return data.clue;
-      }
+  } catch (err) {
+    if (!isFirebaseConfigured) {
+      return { clue: generateFallbackClue(giftName, attempt) };
     }
-  } catch {
-    // Gracefully fall back if running plain Vite dev without Vercel dev or offline
+    throw new ClueGenerationError(
+      err instanceof Error ? err.message : 'Network error calling /api/generate-clue.',
+      'network_error'
+    );
   }
 
-  return generateFallbackClue(giftName, attempt);
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    if (!isFirebaseConfigured) {
+      return { clue: generateFallbackClue(giftName, attempt) };
+    }
+    throw new ClueGenerationError(
+      `Unexpected non-JSON response (${res.status}) from /api/generate-clue.`,
+      'invalid_response'
+    );
+  }
+
+  const data = (await res.json()) as {
+    clue?: string;
+    productName?: string;
+    error?: string;
+    code?: string;
+  };
+
+  if (!res.ok) {
+    throw new ClueGenerationError(
+      data.error || `Clue generation failed with status ${res.status}.`,
+      data.code
+    );
+  }
+
+  if (!data.clue) {
+    throw new ClueGenerationError('Clue generation succeeded without returning a clue.', 'empty_clue');
+  }
+
+  return {
+    clue: data.clue,
+    productName: data.productName,
+  };
 }
 
 export function subscribeToPool(callback: (participants: PoolParticipant[]) => void): () => void {
@@ -88,17 +139,45 @@ export async function fetchMyPrivateGift(uid: string): Promise<PrivateGift | nul
   const data = snap.data();
   return {
     giftName: String(data.giftName || ''),
+    resolvedName:
+      typeof data.resolvedName === 'string' && data.resolvedName.trim()
+        ? data.resolvedName.trim()
+        : undefined,
     clue: String(data.clue || ''),
+    generationsUsed:
+      typeof data.generationsUsed === 'number' ? data.generationsUsed : 0,
+    isLocked: Boolean(data.isLocked),
   };
+}
+
+export async function recordClueGenerationCount(
+  uid: string,
+  generationsUsed: number
+): Promise<void> {
+  if (!isFirebaseConfigured || !db) {
+    demoStore.recordClueGeneration(generationsUsed);
+    return;
+  }
+
+  await setDoc(
+    doc(db, 'privateGifts', uid),
+    {
+      generationsUsed,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
 }
 
 export async function saveMyGiftAndJoinPool(
   user: UserProfile,
   giftName: string,
-  clue: string
+  clue: string,
+  resolvedName?: string,
+  generationsUsed?: number
 ): Promise<void> {
   if (!isFirebaseConfigured || !db) {
-    demoStore.saveGift(giftName, clue);
+    demoStore.saveGift(giftName, clue, resolvedName, generationsUsed);
     return;
   }
 
@@ -109,7 +188,10 @@ export async function saveMyGiftAndJoinPool(
     giftRef,
     {
       giftName: giftName.trim(),
+      ...(resolvedName?.trim() ? { resolvedName: resolvedName.trim() } : {}),
       clue: clue.trim(),
+      ...(typeof generationsUsed === 'number' ? { generationsUsed } : {}),
+      isLocked: true,
       updatedAt: serverTimestamp(),
     },
     { merge: true }

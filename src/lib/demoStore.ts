@@ -264,11 +264,31 @@ export const demoStore = {
     writeState({ ...state, user: null });
   },
 
-  saveGift(giftName: string, clue: string): PrivateGift {
+  recordClueGeneration(generationsUsed: number): void {
+    const state = readState();
+    writeState({
+      ...state,
+      privateGift: {
+        ...state.privateGift,
+        generationsUsed,
+        updatedAt: new Date().toISOString(),
+      },
+    });
+  },
+
+  saveGift(
+    giftName: string,
+    clue: string,
+    resolvedName?: string,
+    generationsUsed?: number
+  ): PrivateGift {
     const state = readState();
     const privateGift: PrivateGift = {
       giftName,
+      ...(resolvedName ? { resolvedName } : {}),
       clue,
+      generationsUsed: generationsUsed ?? state.privateGift.generationsUsed ?? 0,
+      isLocked: true,
       updatedAt: new Date().toISOString(),
     };
     writeState({ ...state, privateGift });

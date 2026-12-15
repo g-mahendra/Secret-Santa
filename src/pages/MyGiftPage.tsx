@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { extractProductDisplayName } from '../lib/clueGenerator';
 import {
+  ClueGenerationError,
   fetchMyPrivateGift,
   generateCrypticClue,
+  MAX_CLUE_GENERATIONS,
+  recordClueGenerationCount,
   saveMyGiftAndJoinPool,
 } from '../services/exchangeService';
 
@@ -14,13 +18,19 @@ const DEFAULT_CLUE =
 export function MyGiftPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const clueInputRef = useRef<HTMLTextAreaElement>(null);
 
   const [giftInput, setGiftInput] = useState(DEFAULT_GIFT);
+  const [resolvedProduct, setResolvedProduct] = useState<{
+    input: string;
+    name: string;
+  } | null>(null);
   const [clue, setClue] = useState(DEFAULT_CLUE);
-  const [attempt, setAttempt] = useState(0);
+  const [generationsUsed, setGenerationsUsed] = useState(0);
+  const [isLocked, setIsLocked] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [savedNotice, setSavedNotice] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -29,8 +39,22 @@ export function MyGiftPage() {
     fetchMyPrivateGift(user.uid)
       .then((existing) => {
         if (!active || !existing) return;
-        if (existing.giftName) setGiftInput(existing.giftName);
+        if (existing.giftName) {
+          setGiftInput(existing.giftName);
+          if (existing.resolvedName) {
+            setResolvedProduct({
+              input: existing.giftName,
+              name: existing.resolvedName,
+            });
+          }
+        }
         if (existing.clue) setClue(existing.clue);
+        if (typeof existing.generationsUsed === 'number') {
+          setGenerationsUsed(existing.generationsUsed);
+        }
+        if (existing.isLocked) {
+          setIsLocked(true);
+        }
       })
       .catch(() => {
         // Ignore initial load error; keep defaults
@@ -40,39 +64,97 @@ export function MyGiftPage() {
     };
   }, [user]);
 
+  const trimmedInput = giftInput.trim();
+  const trimmedClue = clue.trim();
+  const generationsRemaining = Math.max(0, MAX_CLUE_GENERATIONS - generationsUsed);
+  const isGenerationDisabled = generating || isLocked || generationsRemaining === 0;
+
+  const hiddenGiftDisplay =
+    resolvedProduct && resolvedProduct.input === trimmedInput
+      ? resolvedProduct.name
+      : extractProductDisplayName(trimmedInput);
+
   const handleGenerateClue = async () => {
-    const trimmed = giftInput.trim();
-    if (!trimmed) {
+    if (isLocked) return;
+    if (generationsRemaining === 0) {
+      setError(
+        `You have reached the limit of ${MAX_CLUE_GENERATIONS} AI clue generations. You can still write or edit your clue manually in the box.`
+      );
+      clueInputRef.current?.focus();
+      return;
+    }
+    if (!trimmedInput) {
       setError('Enter a product name or link first so AI can craft a clue.');
       return;
     }
+
     setError(null);
     setGenerating(true);
     try {
-      const nextAttempt = attempt + 1;
-      const nextClue = await generateCrypticClue(trimmed, nextAttempt);
-      setClue(nextClue);
-      setAttempt(nextAttempt);
+      const nextCount = generationsUsed + 1;
+      const result = await generateCrypticClue(trimmedInput, nextCount);
+      setClue(result.clue);
+      setGenerationsUsed(nextCount);
+      if (result.productName) {
+        setResolvedProduct({ input: trimmedInput, name: result.productName });
+      }
+      if (user) {
+        void recordClueGenerationCount(user.uid, nextCount).catch((err) => {
+          console.warn('[MyGiftPage] Failed to persist generation count:', err);
+        });
+      }
+    } catch (err) {
+      console.error('[MyGiftPage] Clue generation failed:', err);
+      if (clue === DEFAULT_CLUE && trimmedInput !== DEFAULT_GIFT) {
+        setClue('');
+      }
+      const code = err instanceof ClueGenerationError ? err.code : undefined;
+      if (code === 'unresolvable_link') {
+        setError(
+          "We couldn't read the product details from that link. Try typing the product name instead, or write your own clue directly in the clue box."
+        );
+      } else {
+        setError(
+          "We couldn't generate an AI clue right now. No worries—you can type or edit your own clue directly in the clue box!"
+        );
+      }
+      clueInputRef.current?.focus();
     } finally {
       setGenerating(false);
     }
   };
 
-  const handleSave = async () => {
-    if (!user) return;
-    const trimmed = giftInput.trim();
-    if (!trimmed) {
+  const handleOpenSaveConfirm = () => {
+    if (isLocked) return;
+    if (!trimmedInput) {
       setError('Please enter your gift name or link before joining the pool.');
       return;
     }
+    if (!trimmedClue) {
+      setError('Please generate or type a clue before saving to the pool.');
+      clueInputRef.current?.focus();
+      return;
+    }
+    setError(null);
+    setShowConfirmModal(true);
+  };
+
+  const handleConfirmSave = async () => {
+    if (!user || isLocked) return;
     setError(null);
     setSaving(true);
     try {
-      await saveMyGiftAndJoinPool(user, trimmed, clue);
-      setSavedNotice(true);
-      setTimeout(() => setSavedNotice(false), 3500);
+      const resolvedName =
+        resolvedProduct && resolvedProduct.input === trimmedInput
+          ? resolvedProduct.name
+          : extractProductDisplayName(trimmedInput);
+      await saveMyGiftAndJoinPool(user, trimmedInput, trimmedClue, resolvedName, generationsUsed);
+      setIsLocked(true);
+      setShowConfirmModal(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save your gift.');
+      console.error('[MyGiftPage] Failed to save gift:', err);
+      setError('Something went wrong while saving your gift. Please try again.');
+      setShowConfirmModal(false);
     } finally {
       setSaving(false);
     }
@@ -93,9 +175,12 @@ export function MyGiftPage() {
       {error && (
         <div
           role="alert"
-          className="mb-gutter-lg rounded-md bg-light-primary-container text-light-on-primary-container border border-light-outline px-gutter-md py-3 text-body-md"
+          className="mb-gutter-lg rounded-md bg-light-primary-container text-light-on-primary-container border border-light-outline px-gutter-md py-3 text-body-md flex items-start gap-gutter-sm"
         >
-          {error}
+          <span className="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">
+            info
+          </span>
+          <span>{error}</span>
         </div>
       )}
 
@@ -116,7 +201,7 @@ export function MyGiftPage() {
               >
                 <span className="w-2 h-2 rounded-full bg-pine-green" aria-hidden="true" />
                 <span className="font-label text-label-sm">
-                  {savedNotice ? 'Joined Pool' : 'Ready to wrap'}
+                  {isLocked ? 'Locked in Pool' : 'Ready to wrap'}
                 </span>
               </span>
             </header>
@@ -143,32 +228,56 @@ export function MyGiftPage() {
                     id="gift-input"
                     type="text"
                     value={giftInput}
+                    disabled={isLocked}
                     onChange={(e) => setGiftInput(e.target.value)}
                     placeholder="Paste a product URL or type a gift name"
                     aria-describedby="gift-input-hint"
-                    className="w-full bg-light-surface-container text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-md pl-10 pr-gutter-md py-3 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none transition-colors duration-state-change ease-state-change"
+                    className="w-full bg-light-surface-container text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-md pl-10 pr-gutter-md py-3 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none disabled:bg-light-surface disabled:text-light-on-surface-variant disabled:cursor-not-allowed transition-colors duration-state-change ease-state-change"
                   />
                 </div>
                 <span
                   id="gift-input-hint"
                   className="font-label text-label-sm text-light-on-surface-variant"
                 >
-                  Only your AI clue is visible in the Draw Pool until the reveal.
+                  {isLocked
+                    ? 'Your gift is locked for this exchange. Only your clue is visible in the pool.'
+                    : 'Only your AI clue is visible in the Draw Pool until the reveal.'}
                 </span>
               </label>
 
-              <button
-                type="submit"
-                disabled={generating}
-                className="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-tertiary-container text-light-on-tertiary-container border border-light-outline px-gutter-lg py-3 rounded-md hover:opacity-90 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface-container transition-transform duration-state-change ease-state-change"
-              >
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  auto_awesome
-                </span>
-                <span className="font-label text-label-lg">
-                  {generating ? 'Crafting Clue...' : 'Generate Cryptic Clue'}
-                </span>
-              </button>
+              <div className="flex flex-col gap-gutter-sm">
+                <button
+                  type="submit"
+                  disabled={isGenerationDisabled}
+                  className="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-tertiary-container text-light-on-tertiary-container border border-light-outline px-gutter-lg py-3 rounded-md hover:opacity-90 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:hover:translate-y-0 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface-container transition-transform duration-state-change ease-state-change"
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    auto_awesome
+                  </span>
+                  <span className="font-label text-label-lg">
+                    {generating ? 'Crafting Clue...' : 'Generate Cryptic Clue'}
+                  </span>
+                </button>
+
+                <div
+                  role="note"
+                  className="flex items-start gap-gutter-xs rounded-md bg-light-surface border border-light-outline px-gutter-md py-2 text-light-on-surface-variant"
+                >
+                  <span
+                    className="material-symbols-outlined text-[16px] text-light-tertiary shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  >
+                    warning
+                  </span>
+                  <p className="font-label text-label-sm">
+                    {isLocked
+                      ? 'Gift saved — AI clue generation is locked for this exchange.'
+                      : generationsRemaining > 0
+                        ? `Limit of ${MAX_CLUE_GENERATIONS} AI clue generations per person (${generationsRemaining} of ${MAX_CLUE_GENERATIONS} remaining).`
+                        : `You've used all ${MAX_CLUE_GENERATIONS} AI clue generations. You can still write or edit your clue manually.`}
+                  </p>
+                </div>
+              </div>
             </form>
           </article>
         </section>
@@ -221,17 +330,36 @@ export function MyGiftPage() {
                 </span>
               </div>
 
-              <div className="bg-light-tertiary-container text-light-on-tertiary-container border border-light-outline rounded-lg p-gutter-lg">
-                <p className="font-title text-title-lg text-light-on-tertiary-container text-pretty">
-                  {clue}
-                </p>
-              </div>
+              <label
+                htmlFor="clue-input"
+                className="block bg-light-tertiary-container text-light-on-tertiary-container border border-light-outline rounded-lg p-gutter-lg focus-within:ring-2 focus-within:ring-light-primary focus-within:border-light-primary transition-shadow"
+              >
+                <span className="sr-only">Secret Santa clue</span>
+                <textarea
+                  id="clue-input"
+                  ref={clueInputRef}
+                  rows={3}
+                  value={clue}
+                  disabled={isLocked}
+                  onChange={(e) => setClue(e.target.value)}
+                  placeholder="Write your own playful Secret Santa riddle here..."
+                  className="w-full bg-transparent border-0 p-0 font-title text-title-lg text-light-on-tertiary-container placeholder:text-light-on-tertiary-container/60 focus:ring-0 focus:outline-none resize-y disabled:cursor-not-allowed"
+                />
+                {!isLocked && (
+                  <span className="mt-gutter-xs flex items-center gap-1 font-label text-label-sm text-light-on-tertiary-container/75">
+                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                      edit
+                    </span>
+                    <span>You can edit this clue directly or write your own.</span>
+                  </span>
+                )}
+              </label>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-gutter-xs">
                 <span className="font-label text-label-sm text-light-on-surface-variant">
                   Gift hidden:{' '}
                   <strong className="font-semibold text-light-on-surface">
-                    {giftInput.trim() || 'Your secret gift'}
+                    {hiddenGiftDisplay}
                   </strong>
                 </span>
                 <span className="inline-flex items-center gap-gutter-xs text-light-secondary">
@@ -248,32 +376,32 @@ export function MyGiftPage() {
               <button
                 type="button"
                 onClick={handleGenerateClue}
-                disabled={generating}
-                className="inline-flex items-center justify-center gap-gutter-sm bg-light-surface-container text-light-on-surface border border-light-outline px-gutter-lg py-3 rounded-md shadow-sm hover:bg-light-surface hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-transform duration-state-change ease-state-change"
+                disabled={isGenerationDisabled}
+                className="inline-flex items-center justify-center gap-gutter-sm bg-light-surface-container text-light-on-surface border border-light-outline px-gutter-lg py-3 rounded-md shadow-sm hover:bg-light-surface hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:hover:translate-y-0 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-transform duration-state-change ease-state-change"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   refresh
                 </span>
-                <span className="font-label text-label-lg">Regenerate Clue</span>
+                <span className="font-label text-label-lg">
+                  Regenerate Clue ({generationsRemaining}/{MAX_CLUE_GENERATIONS})
+                </span>
               </button>
 
-              <div className="flex items-center gap-gutter-sm">
-                {savedNotice && (
-                  <button
-                    type="button"
-                    onClick={() => navigate('/draw-pool')}
-                    className="inline-flex items-center gap-1 px-gutter-md py-3 rounded-md bg-light-secondary-container text-light-on-secondary-container font-label text-label-lg hover:opacity-90 transition-opacity"
-                  >
-                    <span>Go to Draw Pool</span>
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                      arrow_forward
-                    </span>
-                  </button>
-                )}
-
+              {isLocked ? (
                 <button
                   type="button"
-                  onClick={handleSave}
+                  onClick={() => navigate('/draw-pool')}
+                  className="inline-flex items-center justify-center gap-gutter-sm bg-light-secondary text-light-on-secondary px-gutter-xl py-3 rounded-md shadow-sm hover:opacity-95 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-secondary transition-transform duration-state-change ease-state-change"
+                >
+                  <span>Saved · Go to Draw Pool</span>
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    arrow_forward
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleOpenSaveConfirm}
                   disabled={saving}
                   className="inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-xl py-3 rounded-md shadow-sm hover:opacity-95 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 focus-visible:ring-offset-light-surface-container transition-transform duration-state-change ease-state-change"
                 >
@@ -284,11 +412,75 @@ export function MyGiftPage() {
                     {saving ? 'Saving...' : 'Save & Join Pool'}
                   </span>
                 </button>
-              </div>
+              )}
             </footer>
           </article>
         </section>
       </div>
+
+      {/* Confirmation Modal */}
+      {showConfirmModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-save-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-deep-charcoal/40 backdrop-blur-[2px] p-4"
+        >
+          <div className="w-full max-w-md bg-light-surface-container border border-light-outline rounded-xl p-gutter-xl shadow-[0_10px_24px_-4px_rgba(31,41,55,0.16)] flex flex-col gap-gutter-lg">
+            <div className="flex items-start gap-gutter-md">
+              <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-primary-container text-light-on-primary-container shrink-0">
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  lock
+                </span>
+              </span>
+              <div className="flex flex-col gap-gutter-xs">
+                <h2
+                  id="confirm-save-title"
+                  className="font-title text-title-lg text-light-on-surface"
+                >
+                  Lock in your gift &amp; clue?
+                </h2>
+                <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
+                  Once saved, you will not be able to change your product or generate another AI
+                  clue. Your clue will be added to the Draw Pool.
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-light-surface border border-light-outline rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+              <p className="font-label text-label-sm text-light-on-surface-variant">
+                Product:{' '}
+                <strong className="text-light-on-surface">{hiddenGiftDisplay}</strong>
+              </p>
+              <p className="font-body text-body-md text-light-on-surface line-clamp-3">
+                {trimmedClue}
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-gutter-sm">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setShowConfirmModal(false)}
+                className="px-gutter-lg py-2.5 rounded-md bg-light-surface text-light-on-surface border border-light-outline font-label text-label-lg hover:bg-light-surface-container disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleConfirmSave()}
+                className="inline-flex items-center gap-gutter-xs px-gutter-lg py-2.5 rounded-md bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm hover:opacity-95 disabled:opacity-60"
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  redeem
+                </span>
+                <span>{saving ? 'Saving...' : 'Confirm & Join Pool'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

@@ -18,7 +18,10 @@ export interface PoolParticipant {
 
 export interface PrivateGift {
   giftName: string;
+  resolvedName?: string;
   clue: string;
+  generationsUsed?: number;
+  isLocked?: boolean;
   updatedAt?: string;
 }
 
