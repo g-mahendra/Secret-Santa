@@ -1,5 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
-import { sanitizeErrorDetail, verifyFirebaseIdToken } from './_lib/auth.ts';
+import { sanitizeErrorDetail, verifyFirebaseIdToken } from './_lib/auth.mjs';
 
 function shuffleOptions(items: string[]): string[] {
   const arr = [...items];

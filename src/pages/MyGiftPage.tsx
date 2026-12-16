@@ -161,11 +161,11 @@ export function MyGiftPage() {
     <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-page-margin py-section">
       <div className="mb-gutter-xl">
         <h1 className="font-headline text-headline-lg text-light-on-surface text-balance mb-gutter-xs">
-          Add your secret gift
+          Add your gift wish
         </h1>
         <p className="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-prose">
-          Share what you are bringing to the exchange, and let AI wrap it in a playful riddle for
-          your Secret Card.
+          Tell your Secret Santa what you&apos;d love to receive, and let AI wrap it in a playful
+          riddle for them to guess.
         </p>
       </div>
 
@@ -227,7 +227,7 @@ export function MyGiftPage() {
                     value={giftInput}
                     disabled={isLocked}
                     onChange={(e) => setGiftInput(e.target.value)}
-                    placeholder="Paste a product URL or type a gift name"
+                    placeholder="Paste a product URL or type a gift you'd love"
                     aria-describedby="gift-input-hint"
                     className="w-full bg-light-surface-container text-light-on-surface placeholder:text-light-on-surface-variant border border-light-outline rounded-md pl-10 pr-gutter-md py-3 text-body-md focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none disabled:bg-light-surface disabled:text-light-on-surface-variant disabled:cursor-not-allowed transition-colors duration-state-change ease-state-change"
                   />
@@ -237,8 +237,8 @@ export function MyGiftPage() {
                   className="font-label text-label-sm text-light-on-surface-variant"
                 >
                   {isLocked
-                    ? 'Your gift is locked for this exchange. Only your clue is visible in the pool.'
-                    : 'Only your AI clue is visible in the Draw Pool until the reveal.'}
+                    ? 'Your gift wish is locked for this exchange. Only your clue is shared with your Secret Santa.'
+                    : 'Your Secret Santa only sees your AI clue until your gift is revealed.'}
                 </span>
               </label>
 
@@ -297,7 +297,7 @@ export function MyGiftPage() {
                     Secret Card Preview
                   </h2>
                   <p className="font-body text-body-md text-light-on-surface-variant">
-                    Flipped to the back · What teammates see
+                    Flipped to the back · What your Secret Santa sees
                   </p>
                 </div>
               </div>
@@ -435,11 +435,11 @@ export function MyGiftPage() {
                   id="confirm-save-title"
                   className="font-title text-title-lg text-light-on-surface"
                 >
-                  Lock in your gift &amp; clue?
+                  Lock in your gift wish &amp; clue?
                 </h2>
                 <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
-                  Once saved, you will not be able to change your product or generate another AI
-                  clue. Your clue will be added to the Draw Pool.
+                  Once saved, you will not be able to change your gift wish or generate another AI
+                  clue. Your clue will be shared with whoever draws your name.
                 </p>
               </div>
             </div>

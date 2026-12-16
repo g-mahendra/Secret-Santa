@@ -1,4 +1,9 @@
-export async function verifyFirebaseIdToken(authHeader: string | null): Promise<boolean> {
+/**
+ * Verifies a Firebase ID token against Identity Toolkit when VITE_FIREBASE_API_KEY is set.
+ * @param {string | null} authHeader
+ * @returns {Promise<boolean>}
+ */
+export async function verifyFirebaseIdToken(authHeader) {
   const firebaseApiKey = process.env.VITE_FIREBASE_API_KEY;
   if (!firebaseApiKey) {
     // Firebase Auth not configured on this deployment (demo mode)
@@ -29,7 +34,12 @@ export async function verifyFirebaseIdToken(authHeader: string | null): Promise<
   }
 }
 
-export function sanitizeErrorDetail(err: unknown): string | undefined {
+/**
+ * Redacts Google API keys from error messages before returning details to clients.
+ * @param {unknown} err
+ * @returns {string | undefined}
+ */
+export function sanitizeErrorDetail(err) {
   if (!(err instanceof Error) || !err.message) return undefined;
   return err.message.replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED]');
 }
