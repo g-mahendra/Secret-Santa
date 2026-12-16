@@ -9,12 +9,19 @@ export interface PoolParticipant {
   uid: string;
   displayName: string;
   initials: string;
+  role?: 'admin' | 'participant';
   hasGift: boolean;
   isTaken: boolean;
   hasDrawn?: boolean;
   giftNumber: number;
   clue: string;
   colorVariant?: 'secondary' | 'tertiary' | 'primary';
+}
+
+export interface ExchangeConfig {
+  drawStarted: boolean;
+  adminUid?: string;
+  adminEmail?: string;
 }
 
 export interface PrivateGift {

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { isAdminUser } from './services/exchangeService';
 import { AuthPage } from './pages/AuthPage';
 import { DrawPoolPage } from './pages/DrawPoolPage';
 import { MyGiftPage } from './pages/MyGiftPage';
@@ -35,7 +36,7 @@ function PublicAuthRoute() {
     );
   }
   if (user) {
-    return <Navigate to="/my-gift" replace />;
+    return <Navigate to={isAdminUser(user) ? '/draw-pool' : '/my-gift'} replace />;
   }
   return <AuthPage />;
 }

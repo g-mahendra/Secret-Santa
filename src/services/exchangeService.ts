@@ -11,9 +11,25 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../lib/firebase';
-import type { DrawMatch, PoolParticipant, PrivateGift, UserProfile } from '../types';
+import type {
+  DrawMatch,
+  ExchangeConfig,
+  PoolParticipant,
+  PrivateGift,
+  UserProfile,
+} from '../types';
 
 export const MAX_CLUE_GENERATIONS = 2;
+export const ADMIN_EMAIL = 'mahendra@admin.com';
+
+export function isAdminUser(
+  user?: UserProfile | null,
+  config?: ExchangeConfig | null
+): boolean {
+  if (!user) return false;
+  if (user.email.trim().toLowerCase() === ADMIN_EMAIL) return true;
+  return Boolean(config?.adminUid && user.uid === config.adminUid);
+}
 
 const FIREBASE_REQUIRED_MSG =
   'Firebase is not configured. Please add your VITE_FIREBASE_* keys to .env.';
@@ -133,6 +149,7 @@ export function subscribeToPool(callback: (participants: PoolParticipant[]) => v
         uid: snap.id,
         displayName: String(data.displayName || 'Teammate'),
         initials: String(data.initials || 'TM'),
+        role: data.role === 'admin' ? 'admin' : 'participant',
         hasGift: Boolean(data.hasGift),
         isTaken: Boolean(data.isTaken),
         hasDrawn: Boolean(data.hasDrawn),
@@ -143,6 +160,54 @@ export function subscribeToPool(callback: (participants: PoolParticipant[]) => v
     });
     callback(items);
   });
+}
+
+export function subscribeToExchangeConfig(
+  callback: (config: ExchangeConfig) => void
+): () => void {
+  if (!isFirebaseConfigured || !db) {
+    callback({ drawStarted: false });
+    return () => {};
+  }
+
+  return onSnapshot(
+    doc(db, 'exchangeConfig', 'settings'),
+    (snap) => {
+      if (!snap.exists()) {
+        callback({ drawStarted: false });
+        return;
+      }
+      const data = snap.data();
+      callback({
+        drawStarted: Boolean(data.drawStarted),
+        adminUid: typeof data.adminUid === 'string' ? data.adminUid : undefined,
+        adminEmail: typeof data.adminEmail === 'string' ? data.adminEmail : undefined,
+      });
+    },
+    () => {
+      callback({ drawStarted: false });
+    }
+  );
+}
+
+export async function startExchangeDraw(adminUser: UserProfile): Promise<void> {
+  if (!isFirebaseConfigured || !db) {
+    throw new Error(FIREBASE_REQUIRED_MSG);
+  }
+  await withFirestoreTimeout(
+    setDoc(
+      doc(db, 'exchangeConfig', 'settings'),
+      {
+        drawStarted: true,
+        adminUid: adminUser.uid,
+        adminEmail: adminUser.email,
+        startedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    ),
+    'Starting Secret Santa draw'
+  );
 }
 
 export async function fetchMyPrivateGift(uid: string): Promise<PrivateGift | null> {
@@ -352,8 +417,10 @@ export async function drawRandomParticipant(
 
   const firestore = db;
   const drawRef = doc(firestore, 'draws', callerUid);
-  const remainingTargets = availableCandidates.filter((p) => !p.isTaken);
-  const remainingSantas = availableCandidates.filter((p) => !p.hasDrawn);
+  const configRef = doc(firestore, 'exchangeConfig', 'settings');
+  const nonAdminCandidates = availableCandidates.filter((p) => p.role !== 'admin');
+  const remainingTargets = nonAdminCandidates.filter((p) => !p.isTaken);
+  const remainingSantas = nonAdminCandidates.filter((p) => !p.hasDrawn);
   const availableForCaller = remainingTargets.filter((p) => p.uid !== callerUid);
   if (availableForCaller.length === 0) {
     throw new Error('No available teammates left in the draw pool.');
@@ -366,6 +433,11 @@ export async function drawRandomParticipant(
     const existingDraw = await tx.get(drawRef);
     if (existingDraw.exists()) {
       return mapDrawDoc(existingDraw.data() as Record<string, unknown>);
+    }
+
+    const configSnap = await tx.get(configRef);
+    if (!configSnap.exists() || !configSnap.data()?.drawStarted) {
+      throw new Error('The draw has not started yet. Please wait for Admin to start the draw.');
     }
 
     const callerRef = doc(firestore, 'participants', callerUid);
@@ -383,7 +455,7 @@ export async function drawRandomParticipant(
       );
 
       const freshParticipants: EndgameParticipant[] = [];
-      if (callerSnap.exists()) {
+      if (callerSnap.exists() && callerSnap.data().role !== 'admin') {
         const d = callerSnap.data();
         freshParticipants.push({
           uid: callerSnap.id,
@@ -397,6 +469,7 @@ export async function drawRandomParticipant(
       for (const snap of snaps) {
         if (!snap.exists()) continue;
         const d = snap.data();
+        if (d.role === 'admin') continue;
         freshParticipants.push({
           uid: snap.id,
           displayName: String(d.displayName || 'Teammate'),

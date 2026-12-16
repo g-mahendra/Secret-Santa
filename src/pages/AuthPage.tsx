@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { LogoMark } from '../components/LogoMark';
 import { isFirebaseConfigured } from '../lib/firebase';
 import { signIn, signUp } from '../services/authService';
+import { isAdminUser } from '../services/exchangeService';
 
 type AuthMode = 'login' | 'signup';
 
@@ -37,12 +38,10 @@ export function AuthPage() {
 
     setSubmitting(true);
     try {
-      if (isLogin) {
-        await signIn(email.trim(), password);
-      } else {
-        await signUp(name.trim(), email.trim(), password, inviteCode.trim());
-      }
-      navigate('/my-gift');
+      const profile = isLogin
+        ? await signIn(email.trim(), password)
+        : await signUp(name.trim(), email.trim(), password, inviteCode.trim());
+      navigate(isAdminUser(profile) ? '/draw-pool' : '/my-gift');
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Unable to authenticate. Please try again.';

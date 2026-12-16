@@ -99,6 +99,7 @@ export async function signUp(
     uid: cred.user.uid,
     displayName,
     initials,
+    role: email.trim().toLowerCase() === 'mahendra@admin.com' ? 'admin' : 'participant',
     hasGift: false,
     isTaken: false,
     hasDrawn: false,

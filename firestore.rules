@@ -10,6 +10,22 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'mahendra@admin.com';
+    }
+
+    function isDrawStarted() {
+      return exists(/databases/$(database)/documents/exchangeConfig/settings)
+        && get(/databases/$(database)/documents/exchangeConfig/settings).data.drawStarted == true;
+    }
+
+    // Global exchange config controlled by Admin (Start Draw gate).
+    match /exchangeConfig/{docId} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin();
+    }
+
     // Pool roster visible to signed-in participants.
     // Never stores the actual secret gift item name.
     match /participants/{participantId} {
@@ -18,11 +34,12 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.isTaken == false;
 
-      // Owner can update their own clue/profile/gift readiness.
-      // Another participant can atomically claim an available participant (isTaken: false -> true).
+      // Owner can update their own clue/profile/gift readiness (or hasDrawn after draw starts).
+      // Another participant can atomically claim an available participant only once drawStarted == true.
       allow update: if isOwner(participantId)
         || (
           isSignedIn()
+          && isDrawStarted()
           && request.auth.uid != participantId
           && resource.data.isTaken == false
           && request.resource.data.isTaken == true
@@ -47,8 +64,11 @@ service cloud.firestore {
     }
 
     // Strictly private: stores who the user drew, quiz options/guess, and private notes.
+    // Creating a draw is blocked until Admin starts the draw.
     match /draws/{userId} {
-      allow read, write: if isOwner(userId);
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isDrawStarted();
+      allow update, delete: if isOwner(userId);
     }
   }
 }
