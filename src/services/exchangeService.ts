@@ -307,12 +307,16 @@ export async function saveMyGiftAndJoinPool(
             updatedAt: serverTimestamp(),
           });
         } else {
+          const existingData = existingSnap.data();
+          const hasStoredName =
+            typeof existingData.displayName === 'string' && existingData.displayName.trim().length > 0;
           await setDoc(
             participantRef,
             {
               uid: user.uid,
-              displayName: user.displayName,
-              initials: user.initials,
+              ...(hasStoredName
+                ? {}
+                : { displayName: user.displayName, initials: user.initials }),
               hasGift: true,
               clue: cleanClue,
               updatedAt: serverTimestamp(),

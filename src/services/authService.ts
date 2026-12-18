@@ -13,13 +13,16 @@ import type { UserProfile } from '../types';
 const FIREBASE_NOT_CONFIGURED_MSG =
   'Firebase is not configured. Please fill in your VITE_FIREBASE_* values in .env and restart the server.';
 
+const authSubscribers = new Set<(user: UserProfile | null) => void>();
+
 export function subscribeToAuth(callback: (user: UserProfile | null) => void): () => void {
   if (!isFirebaseConfigured || !auth) {
     callback(null);
     return () => {};
   }
 
-  return onAuthStateChanged(auth, (fbUser) => {
+  authSubscribers.add(callback);
+  const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
     if (!fbUser) {
       callback(null);
       return;
@@ -32,6 +35,11 @@ export function subscribeToAuth(callback: (user: UserProfile | null) => void): (
       initials: getInitials(displayName),
     });
   });
+
+  return () => {
+    authSubscribers.delete(callback);
+    unsubscribe();
+  };
 }
 
 export async function signIn(email: string, password: string): Promise<UserProfile> {
@@ -109,12 +117,18 @@ export async function signUp(
     updatedAt: serverTimestamp(),
   });
 
-  return {
+  const profile: UserProfile = {
     uid: cred.user.uid,
     email: cred.user.email || email,
     displayName,
     initials,
   };
+
+  for (const subscriber of authSubscribers) {
+    subscriber(profile);
+  }
+
+  return profile;
 }
 
 export async function signOut(): Promise<void> {
